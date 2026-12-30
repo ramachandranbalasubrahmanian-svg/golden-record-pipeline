@@ -56,7 +56,7 @@ Limits of these figures:
 
 ### Source Checks
 
-[`backend/sql/source_contract.sql`](backend/sql/source_contract.sql) states in SQL what each source system must deliver before its records may be matched: 19 checks, 15 of which stop the pipeline. They run before loading, and on every push.
+[`backend/sql/source_contract.sql`](backend/sql/source_contract.sql) states in SQL what each source system must deliver before its records may be matched: 19 checks, 15 of which stop the pipeline. They run before loading.
 
 On the generated data nothing is blocked. One warning is raised: 66 customers are marked as verified although their identity check has expired.
 
