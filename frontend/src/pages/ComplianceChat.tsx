@@ -41,7 +41,7 @@ export default function ComplianceChat() {
       setMessages((m) => [...m, { role: "assistant", content: res.answer, sources: res.sources, hallucination_check_passed: res.hallucination_check_passed }]);
       if (res.sources?.length) setSources(res.sources);
     } catch (_) {
-      setMessages((m) => [...m, { role: "assistant", content: "Backend not reachable. Run `make dev` in the backend folder to start the FastAPI server.\n\nThis chat uses hybrid RAG (pgvector cosine + BM25 + RRF) with GPT-4o-mini and hallucination validation.", hallucination_check_passed: true }]);
+      setMessages((m) => [...m, { role: "assistant", content: "Backend not reachable. Run `make dev` in the backend folder to start the FastAPI server.\n\nThis chat uses hybrid RAG (pgvector cosine + BM25 + RRF) with a word-overlap grounding check.", hallucination_check_passed: true }]);
     } finally { setLoading(false); }
   };
 

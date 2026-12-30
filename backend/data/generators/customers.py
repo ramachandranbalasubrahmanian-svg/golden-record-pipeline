@@ -30,6 +30,7 @@ def _e164_phone(fake: Faker) -> str:
 def generate(n: int = 5000, output_path: str = "data/raw/customers_master.csv") -> dict:
     random.seed(42)
     np.random.seed(42)
+    Faker.seed(42)
 
     fake_pool = {loc: Faker(loc) for loc in LOCALES}
 

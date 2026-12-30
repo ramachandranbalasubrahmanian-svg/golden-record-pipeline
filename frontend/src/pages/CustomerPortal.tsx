@@ -47,8 +47,12 @@ export default function CustomerPortal() {
   };
 
   const submitRight = async () => {
-    try { await submitErasure(customerId, "customer@example.com", erasureReason); } catch (_) {}
-    setErasure("submitted");
+    try {
+      await submitErasure(customerId, "customer@example.com", erasureReason);
+      setErasure("submitted");
+    } catch (_) {
+      alert("The request could not be sent. Please try again.");
+    }
   };
 
   const p = profile ?? MOCK_PROFILE;

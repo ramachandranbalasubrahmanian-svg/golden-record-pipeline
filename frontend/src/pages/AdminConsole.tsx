@@ -66,7 +66,7 @@ export default function AdminConsole() {
         <KpiCard label="Avg Confidence"    value={(stats?.avg_confidence_score ?? 0.847) * 100} suffix="%" decimals={1} icon={<TrendingUp size={18} />}  color="green"  delay={0.25} description="Survivorship score" />
         <KpiCard label="Multi-Source %"    value={(stats?.multi_source_pct ?? 0.68) * 100}      suffix="%" decimals={1} icon={<Cpu size={18} />}          color="indigo" delay={0.3}  description="Records with 2+ sources" />
         <KpiCard label="RAG Queries"       value={rag?.total_queries ?? 1842}                   icon={<CheckCircle2 size={18} />} color="purple" delay={0.35} trend={24} />
-        <KpiCard label="Hallucination Rate" value={(rag?.hallucination_rate ?? 0.023) * 100}   suffix="%" decimals={1} icon={<Clock size={18} />} color="amber" delay={0.4} description="GPT-4o-mini fact-check" />
+        <KpiCard label="Hallucination Rate" value={(rag?.hallucination_rate ?? 0.023) * 100}   suffix="%" decimals={1} icon={<Clock size={18} />} color="amber" delay={0.4} description="Word-overlap check" />
       </div>
 
       {/* Charts row */}

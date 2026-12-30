@@ -29,7 +29,7 @@ def test_different_people_score_low():
 
 def test_blocking_reduces_pairs():
     records = [
-        _rec(f"r{i}", "John", "Smith", "1985-03-15", f"j{i}@test.com", f"+1555{i:07d}")
+        _rec(f"r{i}", "John", "Smith", f"{1940 + i % 50}-03-15", f"j{i}@test.com", f"+1555{i:07d}")
         for i in range(100)
     ]
     pairs = generate_candidate_pairs(records)

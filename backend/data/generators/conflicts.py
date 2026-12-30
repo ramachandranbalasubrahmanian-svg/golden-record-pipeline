@@ -59,7 +59,9 @@ def inject_conflicts(source_dir: str, n_conflicts: int = 1000) -> dict:
         elif conflict_type == "address_format" and "crm_records" in sources and "kyc_records" in sources:
             kyc_idx = dfs["kyc_records"][dfs["kyc_records"]["customer_id"] == cid].index
             if len(kyc_idx) and "address_line1" in dfs["kyc_records"].columns:
-                old_addr = str(dfs["kyc_records"].at[kyc_idx[0], "address_line1"] or "")
+                # KYC holds no address of its own, so vary the CRM one.
+                crm = dfs["crm_records"]
+                old_addr = str(crm.loc[crm["customer_id"] == cid, "address_line1"].iloc[0])
                 short_addr = old_addr.replace("Street", "St").replace("Avenue", "Ave")
                 dfs["kyc_records"].at[kyc_idx[0], "address_line1"] = short_addr + " Apt 4"
                 ground_truth.append({

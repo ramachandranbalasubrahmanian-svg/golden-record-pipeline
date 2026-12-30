@@ -1,6 +1,7 @@
 # Golden Record Pipeline — Runbook
 
-Complete guide to deploy and run the pipeline from scratch.
+Complete guide to deploy and run the pipeline from scratch.  
+The hosted API is offline at the moment. These steps set up a new one.
 
 ---
 
@@ -61,6 +62,7 @@ In the backend service → **Variables** tab, add:
 | Variable | Value |
 |----------|-------|
 | `DATABASE_URL` | (paste from Postgres service) |
+| `SYNC_DATABASE_URL` | (same value — the pipeline scripts use this one) |
 | `API_KEY` | `demo-key-2026` |
 | `ENVIRONMENT` | `production` |
 | `PORT` | `8000` |
@@ -79,30 +81,23 @@ Note the URL: `https://your-service.up.railway.app`
 
 ## Step 3 — Initialise the Database
 
-In the Railway backend service → **Console** tab:
+No separate command is needed. The API creates the extensions and tables when it starts, and `01_seed.py` does the same.
 
-```bash
-python scripts/01_init_db.py
-```
-
-Expected output:
-```
-Creating tables...
-✓ Tables created
-pgvector extension: OK
-```
+Start with an empty database. Nothing blocks a repeated load, so every run of `01_seed.py` adds all source records again.
 
 ---
 
 ## Step 4 — Run the Pipeline
 
-Each step must complete before the next. Run in the Railway Console:
+Each step must complete before the next. Run in the Railway Console.
+
+The expected counts below come from running the same functions on the generated files (seed 42) without a database. They may differ slightly with other library versions.
 
 ### Step 4a — Generate synthetic data
 ```bash
 python data/generate_all.py
 ```
-Generates ~90k source records across CBS, CRM, KYC, RISK systems.  
+Generates 5,000 customers, 13,500 source records across CBS, CRM, KYC, RISK systems, and 150,000 transactions.  
 **Duration:** ~2 min  
 **Output files:** `data/raw/*.csv`
 
@@ -112,7 +107,7 @@ python scripts/01_seed.py
 ```
 Loads CSVs into `source_records` table with date parsing, KYC normalisation.  
 **Duration:** ~5 min  
-**Expected:** 89,198 source records
+**Expected:** 13,500 source records
 
 ### Step 4c — Data Quality scoring
 ```bash
@@ -120,16 +115,16 @@ python scripts/02_dq.py
 ```
 Scores each source record: completeness, format validity, consistency.  
 **Duration:** ~3 min  
-**Expected:** All 89,198 records scored, ~2% quarantined
+**Expected:** All 13,500 records scored, none quarantined
 
 ### Step 4d — Entity Resolution
 ```bash
 python scripts/03_er.py
 ```
-Finds duplicate records across sources using name similarity, email, DOB, address.  
+Finds duplicate records across sources using name similarity, email, DOB, phone and city.  
 Forms clusters of matching records.  
 **Duration:** ~10 min  
-**Expected:** ~19,835 match pairs, clusters covering 20,502 unique entities
+**Expected:** 7,569 match pairs, 3,549 clusters, 3,486 records with no match
 
 ### Step 4e — Survivorship
 ```bash
@@ -138,20 +133,21 @@ python scripts/04_survivorship.py
 For each cluster, picks the winning value for each attribute.  
 Writes golden records and lineage entries.  
 **Duration:** ~15 min  
-**Expected:** 20,502 golden records
+**Expected:** 7,035 golden records (clusters + records with no match) for 4,952 customers
 
 ### Step 4f — Seed transactions
 ```bash
 python scripts/01_seed.py
 ```
-Run seed script a second time — this pass seeds 150,000 transactions.  
+Run seed script a second time — this pass seeds the transactions. About 135,000 of the 150,000 are loaded; the rest belong to customers with no CRM email to link them.  
+It also adds the 13,500 source records again (27,000 in the table). The golden records do not change unless you repeat steps 4c to 4e.  
 **Duration:** ~5 min
 
 ### Step 4g — RAG indexing
 ```bash
 python scripts/05_rag_index.py
 ```
-Chunks each golden record into text segments, embeds with `all-MiniLM-L6-v2` (free, local).  
+Chunks the first 5,000 golden records into text segments, embeds with `all-MiniLM-L6-v2` (free, local).  
 **Duration:** ~10 min  
 **Expected:** 35,000 RAG chunks in pgvector
 
@@ -165,7 +161,7 @@ Logs to `/app/pipeline.log`. **Do not push to GitHub while this is running** —
 
 ## Step 5 — Patch Live Data
 
-Run once after the pipeline to fix data quality issues:
+Run once after the pipeline to fix data quality issues. It also sets the confidence score to a fixed value by number of source records (0.50, 0.72, 0.85 or 0.93) and moves 50 merged pairs to the review queue:
 
 ```bash
 python scripts/06_patch_data.py
@@ -253,13 +249,13 @@ Run the stewardship seeding command from `06_patch_data.py` — it demotes 50 au
 ```
 CSV Sources (CBS, CRM, KYC, RISK)
         ↓ 01_seed.py
-   source_records (89,198)
+   source_records (13,500)
         ↓ 02_dq.py
    DQ scores & quarantine
         ↓ 03_er.py
-   entity_clusters + match_pairs (19,835)
+   entity_clusters + match_pairs (7,569)
         ↓ 04_survivorship.py
-   golden_records (20,502) + lineage
+   golden_records (7,035) + lineage
         ↓ 05_rag_index.py
    rag_chunks (35,000, 384-dim vectors)
         ↓
@@ -279,6 +275,7 @@ CSV Sources (CBS, CRM, KYC, RISK)
 | `backend/scripts/05_rag_index.py` | Vector index with sentence-transformers |
 | `backend/scripts/06_patch_data.py` | One-time data quality patches |
 | `backend/scripts/run_pipeline.sh` | Run all steps in sequence |
+| `backend/scripts/evaluate_matching.py` | Measure matching precision and recall, no database |
 | `backend/app/main.py` | FastAPI entrypoint |
 | `backend/app/pipeline/retrieval.py` | RAG retrieval (hybrid BM25 + pgvector) |
 | `backend/app/pipeline/rag.py` | Answer generation |
@@ -290,7 +287,8 @@ CSV Sources (CBS, CRM, KYC, RISK)
 
 | Variable | Required | Description |
 |----------|----------|-------------|
-| `DATABASE_URL` | Yes | PostgreSQL connection string |
+| `DATABASE_URL` | Yes | PostgreSQL connection string (API) |
+| `SYNC_DATABASE_URL` | Yes | PostgreSQL connection string (pipeline scripts, RAG queries) |
 | `API_KEY` | Yes | Auth header value (`X-API-Key`) |
 | `ENVIRONMENT` | No | `production` or `development` |
 | `PORT` | Yes | HTTP port (Railway sets this) |

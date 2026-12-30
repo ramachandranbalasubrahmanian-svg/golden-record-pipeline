@@ -10,6 +10,7 @@ import time
 from pathlib import Path
 
 SCRIPTS = [
+    ("00 — Source Checks",     "scripts/check_sources.py data/raw"),
     ("01 — Seed Database",     "scripts/01_seed.py"),
     ("02 — Data Quality",      "scripts/02_dq.py"),
     ("03 — Entity Resolution", "scripts/03_er.py"),
@@ -23,7 +24,7 @@ def run_script(name: str, path: str) -> bool:
     print(f"▶ {name}")
     print(f"{'=' * 60}")
     start = time.time()
-    result = subprocess.run([sys.executable, path], cwd=Path(__file__).parent.parent)
+    result = subprocess.run([sys.executable, *path.split()], cwd=Path(__file__).parent.parent)
     elapsed = time.time() - start
     if result.returncode != 0:
         print(f"❌ FAILED: {name} (after {elapsed:.1f}s)")

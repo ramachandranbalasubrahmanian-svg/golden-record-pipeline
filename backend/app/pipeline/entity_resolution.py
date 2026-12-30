@@ -129,6 +129,12 @@ def _blocking_keys(rec: dict) -> set[str]:
     if email and "@" in email:
         keys.add(f"email5_{email[:5]}")
 
+    # CRM has no date of birth and KYC/RISK have no email: phone is the only link from CRM to CBS.
+    # shortcut: no limit on block size, add one before loading real data with placeholder phone numbers
+    phone6 = last_n_digits(rec.get("phone"), 6)
+    if len(phone6) == 6:
+        keys.add(f"phone6_{phone6}")
+
     return keys
 
 
@@ -160,7 +166,8 @@ def compute_features(record_a: dict, record_b: dict) -> dict:
 
     def safe_jw(x, y):
         try:
-            return jellyfish.jaro_winkler_similarity(str(x or ""), str(y or ""))
+            # CBS stores names in capitals; Jaro-Winkler treats "Smith" and "SMITH" as different.
+            return jellyfish.jaro_winkler_similarity(str(x or "").casefold(), str(y or "").casefold())
         except Exception:
             return 0.0
 
@@ -232,6 +239,7 @@ FEATURE_NAMES = [
 def rule_based_predict(features: dict) -> float:
     dob = features.get("dob_exact_match", 0)
     lnj = features.get("last_name_jaro_winkler", 0)
+    fnj = features.get("first_name_jaro_winkler", 0)
     email = features.get("email_exact_match", 0)
     p6 = features.get("phone_last6_match", 0)
     sdx = features.get("last_name_soundex_match", 0)
@@ -241,7 +249,8 @@ def rule_based_predict(features: dict) -> float:
         return 0.95
     if email == 1.0:
         return 0.92
-    if p6 == 1.0 and sdx == 1.0 and city == 1.0:
+    # A household shares phone, surname and city, so the first name must agree too.
+    if p6 == 1.0 and sdx == 1.0 and city == 1.0 and fnj >= 0.85:
         return 0.88
     return 0.10
 

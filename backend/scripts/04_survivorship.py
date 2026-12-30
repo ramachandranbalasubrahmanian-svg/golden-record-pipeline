@@ -52,7 +52,7 @@ def main():
         gr = result["golden"]
         lineage = result["lineage"]
 
-        customer_id = _safe(recs[0].get("customer_id")) or str(uuid.uuid4())
+        customer_id = str(uuid.uuid4())
 
         for entry in lineage:
             if entry.get("winning_source"):
@@ -80,7 +80,7 @@ def main():
         for row in singleton_rows:
             rid = str(row["id"])
             if rid not in clustered_ids:
-                cid = _safe(row.get("customer_id")) or str(uuid.uuid4())
+                cid = str(uuid.uuid4())
                 gr_simple = dict(row)
                 gr_simple["confidence_score"] = 0.55
                 gr_simple["source_count"] = 1

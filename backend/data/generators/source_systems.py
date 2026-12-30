@@ -77,9 +77,9 @@ def split_to_sources(
     critical_ids = set(df[df["risk_rating"] == "CRITICAL"]["customer_id"].tolist())
 
     def select_ids(ratio: float, must_include: set) -> set:
-        pool = set(df["customer_id"].tolist())
         n_select = int(n * ratio)
-        optional = list(pool - must_include)
+        # File order, not set order: set order changes on every run and undoes the seed.
+        optional = [cid for cid in df["customer_id"] if cid not in must_include]
         random.shuffle(optional)
         selected = must_include | set(optional[: max(0, n_select - len(must_include))])
         return selected

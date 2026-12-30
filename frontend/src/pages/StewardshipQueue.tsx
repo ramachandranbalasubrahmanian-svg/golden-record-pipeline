@@ -51,7 +51,7 @@ export default function StewardshipQueue() {
     setPairs(remaining);
     setSelected(remaining[0] ?? null!);
     setNotes("");
-    setToast({ msg: decision === "approved" ? "Match approved — golden record merged" : "Rejected — records kept separate", ok: decision === "approved" });
+    setToast({ msg: decision === "approved" ? "Match approved — decision saved" : "Rejected — records kept separate", ok: decision === "approved" });
     setTimeout(() => setToast(null), 3000);
     setDeciding(false);
   };

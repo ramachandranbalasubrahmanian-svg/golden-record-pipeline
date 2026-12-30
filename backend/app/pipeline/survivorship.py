@@ -133,7 +133,10 @@ def calculate_confidence(cluster_records: list[dict], lineage: list[dict]) -> fl
     total = len(lineage)
     if total == 0:
         return 0.5
-    agreed = sum(1 for e in lineage if not e.get("competing_sources"))
+    agreed = sum(
+        1 for e in lineage
+        if all(c["value"] == e["winning_value"] for c in e.get("competing_sources", []))
+    )
     agreement_rate = agreed / total
 
     key_wins = sum(

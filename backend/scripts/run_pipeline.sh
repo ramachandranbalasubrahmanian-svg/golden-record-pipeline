@@ -22,6 +22,7 @@ run_step() {
 }
 
 run_step 0 "data/generate_all.py"
+run_step "0b" "scripts/check_sources.py data/raw"
 run_step 1 "scripts/01_seed.py"
 run_step 2 "scripts/02_dq.py"
 run_step 3 "scripts/03_er.py"
