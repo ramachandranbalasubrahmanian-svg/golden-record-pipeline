@@ -1,9 +1,9 @@
 # Golden Record Pipeline
 
+Merges customer records from four systems and logs which system won each merged value. It is a demo on synthetic data: 5,000 generated customers and 13,500 source records.
+
 **Demo site:** https://golden-records-demo.lovable.app (the API is offline at the moment, so pages may show built-in sample data, not pipeline results)  
 **API:** offline at the moment. [Run it locally](#running-locally), then open `http://localhost:8000/docs`  
-
-An end-to-end customer data platform demo for fintech compliance — entity resolution, survivorship, attribute lineage, vector RAG, and GDPR tooling — running on synthetic data: 5,000 generated customers and 13,500 source records across four systems.
 
 ---
 
@@ -60,7 +60,7 @@ Limits of these figures:
 
 On the generated data nothing is blocked. One warning is raised: 66 customers are marked as verified although their identity check has expired.
 
-The SQL, its runner and its tests were written with AI tools.
+I set the design, the matching rules and what counts as correct. AI tools wrote most of the code, including the SQL checks and their tests.
 
 ---
 
@@ -130,23 +130,7 @@ The SQL, its runner and its tests were written with AI tools.
 - Recency boost: more recent records score higher
 - Attribute lineage stored for matched records: winning source, rule and score
 
-### Hybrid RAG
-- Chunks golden records (the first 5,000) into typed segments: identity, kyc_compliance, risk_profile, sanctions_pep, etc.
-- Reciprocal Rank Fusion for hybrid vector + BM25 re-ranking
-- Dual-persona query: `internal` (full compliance data) vs `customer` (risk, PEP and sanctions lines left out of the answer; the API response still lists them under `sources`, and the KYC tier still shows). A `customer` query without an `entity_id` searches all customers
-- Answers are lines copied from the retrieved chunks, without a language model. They can include customers who do not match the question
-- Hallucination validation via word-overlap grounding check
-- Queries that find records are audit-logged with the answer, number of sources, grounding result and latency
-
-### Stewardship Queue
-- Review queue for uncertain pairs. The rules leave none, so `06_patch_data.py` fills the demo queue with 50 merged pairs
-- Side-by-side comparison of the two records
-- Approve / Reject with reviewer notes. The decision is stored, but golden records are not rebuilt from it
-
-### GDPR
-- Right-to-erasure request submission and tracking
-- Deletes the golden record with its lineage, RAG chunks, transactions and query log. Source records are not deleted yet
-- Log of all erasure requests and their status
+The RAG query, the stewardship queue and GDPR erasure are listed under [Not finished](#not-finished).
 
 ---
 
@@ -170,7 +154,7 @@ pip install -r requirements.txt
 cp ../.env.example .env
 # Edit .env: set DATABASE_URL, SYNC_DATABASE_URL, API_KEY
 
-# Run full pipeline (~40 min) on an empty database; 01_seed.py creates the tables
+# Run full pipeline (allow an hour) on an empty database; 01_seed.py creates the tables
 bash scripts/run_pipeline.sh
 
 # Patch live data quality issues
@@ -199,7 +183,7 @@ python scripts/06_patch_data.py    # Fix data quality issues
 
 From `backend/`:
 ```bash
-pytest tests/                        # 36 tests
+pytest tests/                        # 37 tests
 python scripts/check_sources.py      # SQL checks on the four source files
 python scripts/evaluate_matching.py  # precision, recall and F1 for each pair of source systems
 ```
@@ -310,3 +294,27 @@ The backend was deployed on Railway and is offline at the moment. See [RUNBOOK.m
 ## Disclaimer
 
 This is a portfolio project using fully synthetic data generated with Faker. No real customer information is used. All names, addresses, and financial data are fictional.
+
+---
+
+## Not finished
+
+Three parts are built only in part. Each list says what the code does and what is missing.
+
+### Hybrid RAG
+- Chunks golden records (the first 5,000) into typed segments: identity, kyc_compliance, risk_profile, sanctions_pep, etc.
+- Reciprocal Rank Fusion for hybrid vector + BM25 re-ranking
+- Dual-persona query: `internal` (full compliance data) vs `customer` (risk, PEP and sanctions lines left out of the answer; the API response still lists them under `sources`, and the KYC tier still shows). A `customer` query without an `entity_id` searches all customers
+- Answers are lines copied from the retrieved chunks, without a language model. They can include customers who do not match the question
+- Hallucination validation via word-overlap grounding check
+- Queries that find records are audit-logged with the answer, number of sources, grounding result and latency
+
+### Stewardship Queue
+- Review queue for uncertain pairs. The rules leave none, so `06_patch_data.py` fills the demo queue with 50 merged pairs
+- Side-by-side comparison of the two records
+- Approve / Reject with reviewer notes. The decision is stored, but golden records are not rebuilt from it
+
+### GDPR
+- Right-to-erasure request submission and tracking
+- Deletes the golden record with its lineage, RAG chunks, transactions and query log. Source records are not deleted yet
+- Log of all erasure requests and their status

@@ -1,6 +1,7 @@
 # Golden Record Pipeline — API Reference
 
-**Base URL:** `https://refreshing-liberation-production-8a25.up.railway.app`  
+**Base URL:** `http://localhost:8000` (run it locally, as the README explains; the hosted API is offline at the moment)  
+**Sample responses:** the numbers come from an earlier run. The README has the current ones.  
 **Auth:** All endpoints require `X-API-Key: demo-key-2026` header
 
 ---

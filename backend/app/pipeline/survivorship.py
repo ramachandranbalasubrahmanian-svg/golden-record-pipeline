@@ -105,11 +105,11 @@ def resolve_cluster(cluster_records: list[dict], source_system_col: str = "sourc
             rule = "REGULATORY_LOCK"
         else:
             winner = max(candidates, key=lambda r: r["_score"])
-            trust_scores = [SOURCE_TRUST_WEIGHTS.get(r.get("source_system", ""), 0.5) for r in candidates]
-            recency_scores = [_recency_score(r) for r in candidates]
-            if max(trust_scores) != min(trust_scores):
-                rule = "HIGHEST_TRUST"
-            elif max(recency_scores) != min(recency_scores):
+            trust = [SOURCE_TRUST_WEIGHTS.get(r.get("source_system", ""), 0.5) for r in candidates]
+            recency = [_recency_score(r) for r in candidates]
+            winner_trust = SOURCE_TRUST_WEIGHTS.get(winner.get("source_system", ""), 0.5)
+            # A newer record can outscore a more trusted one. The log must then say so.
+            if winner_trust < max(trust) or (max(trust) == min(trust) and max(recency) != min(recency)):
                 rule = "MOST_RECENT"
             else:
                 rule = "HIGHEST_TRUST"

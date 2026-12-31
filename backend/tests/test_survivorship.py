@@ -41,3 +41,11 @@ def test_source_count_correct():
     cluster = [_rec("CRM"), _rec("KYC"), _rec("CBS")]
     result = resolve_cluster(cluster)
     assert result["golden"]["source_count"] == 3
+
+
+def test_log_says_most_recent_when_a_newer_record_beats_a_more_trusted_one():
+    old, new = _rec("KYC"), _rec("CRM")
+    old["ingested_at"] = (datetime.utcnow() - timedelta(days=200)).isoformat()
+    new["ingested_at"] = datetime.utcnow().isoformat()
+    email = next(e for e in resolve_cluster([old, new])["lineage"] if e["attribute_name"] == "email")
+    assert (email["winning_source"], email["survivorship_rule"]) == ("CRM", "MOST_RECENT")

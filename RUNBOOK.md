@@ -101,6 +101,11 @@ Generates 5,000 customers, 13,500 source records across CBS, CRM, KYC, RISK syst
 **Duration:** ~2 min  
 **Output files:** `data/raw/*.csv`
 
+Then check the files; the script stops on a blocking failure:
+```bash
+python scripts/check_sources.py data/raw
+```
+
 ### Step 4b — Seed source records
 ```bash
 python scripts/01_seed.py
